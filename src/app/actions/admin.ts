@@ -118,6 +118,11 @@ export async function updateModel(_prev: AdminFormState, form: FormData): Promis
   const [palette, materialTypes] = await Promise.all([fetchPalette(), fetchMaterialTypes()]);
   const zones = parseZones(str(form, "color_zones", 8000), palette);
   if (typeof zones === "string") return { error: zones };
+  // Miniatura nueva que sacó el editor con los colores de las zonas (opcional).
+  const thumbKey = str(form, "thumb_key");
+  if (thumbKey && !(thumbKey.startsWith(`public/models/${id}/`) && isSafeKey(thumbKey))) {
+    return { error: "Miniatura inválida." };
+  }
   const allowed = form.getAll("allowed_materials").filter((v): v is string => typeof v === "string");
   if (allowed.length === 0) return { error: "Elegí al menos un tipo de filamento." };
   // Todos marcados = sin restricción (así los tipos nuevos se ofrecen solos).
@@ -148,6 +153,7 @@ export async function updateModel(_prev: AdminFormState, form: FormData): Promis
       multicolor_price: num(form, "multicolor_price"),
       color_zones: zones,
       colors_locked: zones.length > 0 && form.get("colors_locked") === "on",
+      ...(thumbKey ? { thumbnail_url: publicFileUrl(thumbKey) } : {}),
       allowed_materials: allowedMaterials,
       featured: form.get("featured") === "on",
       published: form.get("published") === "on",

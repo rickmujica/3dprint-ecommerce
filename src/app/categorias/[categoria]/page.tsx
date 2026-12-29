@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { CategoryNav } from "@/components/category-nav";
 import { ModelGrid } from "@/components/model-card";
 import { getCategories, getPublishedModels } from "@/lib/catalog";
+import { getPalette } from "@/lib/palette-server";
 import { slugify } from "@/lib/utils";
 
 async function findCategory(slug: string) {
@@ -44,13 +45,14 @@ export default function CategoryPage({ params }: PageProps<"/categorias/[categor
 async function CategoryContent({ params }: Pick<PageProps<"/categorias/[categoria]">, "params">) {
   const { categories, category } = await findCategory((await params).categoria);
   if (!category) notFound();
-  const models = (await getPublishedModels()).filter((m) => m.category === category);
+  const [all, palette] = await Promise.all([getPublishedModels(), getPalette()]);
+  const models = all.filter((m) => m.category === category);
 
   return (
     <>
       <h1 className="mb-8 text-4xl font-bold sm:text-5xl">{category}</h1>
       <CategoryNav categories={categories} active={category} />
-      <ModelGrid models={models} />
+      <ModelGrid models={models} palette={palette} />
     </>
   );
 }

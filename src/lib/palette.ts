@@ -38,6 +38,22 @@ export function hexOf(palette: Filament[], id: string) {
   return findFilament(palette, id)?.hex ?? null;
 }
 
+/**
+ * Color de cada parte del GLB según las zonas guardadas del modelo (material → hex), para que los visores
+ * muestren los colores elegidos en el admin y no los que trae el archivo. null si no hay zonas enlazadas.
+ */
+export function zoneMaterialColors(
+  palette: Filament[],
+  zones: { material?: string; color: string }[] | null | undefined,
+): Record<string, string> | null {
+  const out: Record<string, string> = {};
+  for (const z of zones ?? []) {
+    const hex = z.material ? hexOf(palette, z.color) : null;
+    if (z.material && hex) out[z.material] = hex;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 export function labelOf(palette: Filament[], id: string) {
   return findFilament(palette, id)?.label ?? id;
 }
