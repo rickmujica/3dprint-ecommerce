@@ -12,10 +12,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { uploadAdminFile } from "@/lib/admin-upload";
 import { estimatePrice, type PriceSettings } from "@/lib/delivery";
 import type { MaterialType } from "@/lib/material-types";
 import { maxColors, sizes } from "@/lib/options";
-import { hexOf, type Filament } from "@/lib/palette";
+import { hexOf, zoneMaterialColors, type Filament } from "@/lib/palette";
 import type { ColorZone, Model } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
@@ -32,8 +33,28 @@ export function EditModelForm({
 }) {
   const colors = palette;
   const colorHex = (id: string) => hexOf(palette, id);
-  const [state, action, saving] = useActionState<AdminFormState & { ok?: boolean }, FormData>(updateModel, {});
   const [zones, setZones] = useState<ColorZone[]>(model.color_zones ?? []);
+  /** Colores de las partes con los que está hecha la miniatura actual (los guardados). */
+  const [savedColors, setSavedColors] = useState(() => JSON.stringify(zoneMaterialColors(palette, model.color_zones)));
+  const [state, action, saving] = useActionState<FormState, FormData>(async (prev, form) => {
+    // Si cambiaron los colores de las partes, se saca una miniatura nueva para las cards del catálogo.
+    // Va con nombre nuevo porque /files se cachea para siempre.
+    const colors = zoneMaterialColors(palette, zones);
+    let thumbWarning: string | undefined;
+    if (colors && (JSON.stringify(colors) !== savedColors || form.get("regen_thumb") === "on")) {
+      try {
+        const { renderZoneThumbnail } = await import("@/lib/three/zone-thumbnail");
+        const key = `public/models/${model.id}/thumb-${Date.now()}.webp`;
+        await uploadAdminFile(key, await renderZoneThumbnail(model.glb_url, colors));
+        form.set("thumb_key", key);
+      } catch (e) {
+        thumbWarning = `No se pudo actualizar la miniatura (${e instanceof Error ? e.message : String(e)}).`;
+      }
+    }
+    const result = await updateModel(prev, form);
+    if (result.ok && form.has("thumb_key")) setSavedColors(JSON.stringify(colors));
+    return { ...result, thumbWarning: result.ok ? thumbWarning : undefined, thumbUpdated: result.ok && form.has("thumb_key") };
+  }, {});
   const [locked, setLocked] = useState(model.colors_locked);
   const [basePrice, setBasePrice] = useState(model.base_price?.toString() ?? "");
   const [multiPrice, setMultiPrice] = useState(model.multicolor_price?.toString() ?? "");
@@ -287,6 +308,19 @@ export function EditModelForm({
             <Plus /> Agregar zona
           </Button>
 
+          {Object.keys(materialColors).length > 0 && (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="regen_thumb" className="mt-0.5 size-4 accent-primary" />
+              <span>
+                <span className="font-medium">Rehacer la miniatura con estos colores</span>
+                <span className="block text-xs text-muted-foreground">
+                  Al guardar con colores nuevos se hace sola; marcalo para rehacerla igual (por ejemplo, si cambiaste los
+                  colores antes de que existiera esta opción).
+                </span>
+              </span>
+            </label>
+          )}
+
           {zones.length > 0 && (
             <>
               <label className="flex items-start gap-2 text-sm">
@@ -338,7 +372,12 @@ export function EditModelForm({
         )}
 
         <FormError message={state.error} />
-        {state.ok && <p role="status" className="text-sm font-medium text-primary">Cambios guardados.</p>}
+        {state.ok && (
+          <p role="status" className="text-sm font-medium text-primary">
+            Cambios guardados.{state.thumbUpdated && " La miniatura del catálogo se actualizó con los colores nuevos."}
+          </p>
+        )}
+        {state.thumbWarning && <p className="text-sm text-destructive">{state.thumbWarning}</p>}
         <Button type="submit" variant="extrude" size="lg" className="w-full" disabled={saving}>
           {saving ? <Loader2 className="animate-spin" /> : <Save />} Guardar cambios
         </Button>
@@ -346,6 +385,8 @@ export function EditModelForm({
     </form>
   );
 }
+
+type FormState = AdminFormState & { ok?: boolean; thumbUpdated?: boolean; thumbWarning?: string };
 
 function nearestColor(palette: Filament[], hex: string) {
   const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));

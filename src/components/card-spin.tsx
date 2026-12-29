@@ -13,7 +13,18 @@ import { cn } from "@/lib/utils";
  * así nunca hay más de uno o dos modelos cargados aunque la grilla tenga muchas cards.
  * No hace nada con "reducir movimiento" ni con el ahorro de datos activado.
  */
-export function CardSpin({ src, alt, children }: { src: string; alt: string; children: ReactNode }) {
+export function CardSpin({
+  src,
+  alt,
+  materialColors,
+  children,
+}: {
+  src: string;
+  alt: string;
+  /** Colores de las zonas del modelo (material del GLB → hex), como en la página del producto. */
+  materialColors?: Record<string, string> | null;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setIsActive] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -85,6 +96,7 @@ export function CardSpin({ src, alt, children }: { src: string; alt: string; chi
             alt={alt}
             interactive={false}
             background={false}
+            materialColors={materialColors}
             onLoaded={() => setLoaded(true)}
             className="size-full"
           />

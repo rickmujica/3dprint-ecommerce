@@ -4,10 +4,11 @@ import { Box } from "lucide-react";
 import { CardSpin } from "@/components/card-spin";
 import { Badge } from "@/components/ui/badge";
 import { licenses } from "@/lib/options";
+import { zoneMaterialColors, type Filament } from "@/lib/palette";
 import type { Model } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
-export function ModelCard({ model }: { model: Model }) {
+export function ModelCard({ model, palette }: { model: Model; palette: Filament[] }) {
   return (
     <Link
       href={`/modelos/${model.slug}`}
@@ -15,7 +16,11 @@ export function ModelCard({ model }: { model: Model }) {
     >
       <div className="relative aspect-square overflow-hidden border-b-2 border-foreground/10 bg-muted">
         <div className="print-bed absolute inset-0 opacity-70" />
-        <CardSpin src={model.glb_url} alt={`Modelo 3D de ${model.title}`}>
+        <CardSpin
+          src={model.glb_url}
+          alt={`Modelo 3D de ${model.title}`}
+          materialColors={zoneMaterialColors(palette, model.color_zones)}
+        >
           {model.thumbnail_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -47,14 +52,14 @@ export function ModelCard({ model }: { model: Model }) {
   );
 }
 
-export function ModelGrid({ models }: { models: Model[] }) {
+export function ModelGrid({ models, palette }: { models: Model[]; palette: Filament[] }) {
   if (models.length === 0) {
     return <p className="rounded-xl border-2 border-dashed p-10 text-center text-muted-foreground">Todavía no hay modelos acá.</p>;
   }
   return (
     <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
       {models.map((m) => (
-        <ModelCard key={m.id} model={m} />
+        <ModelCard key={m.id} model={m} palette={palette} />
       ))}
     </div>
   );

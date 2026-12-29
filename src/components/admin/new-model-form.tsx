@@ -16,6 +16,7 @@ import { gltfZipToGlb } from "@/lib/three/gltf-zip";
 import { prepareModel, SUPPORTED_EXTENSIONS, type PreparedModel } from "@/lib/three/prepare-model";
 import type { LicenseId } from "@/lib/types";
 import { slugify } from "@/lib/utils";
+import { uploadAdminFile } from "@/lib/admin-upload";
 
 /** Datos de un modelo importado desde una fuente externa (hoy, Sketchfab). */
 export type ImportPrefill = {
@@ -35,18 +36,6 @@ export type ImportPrefill = {
 const IMPORT_FIT_MM = 100;
 
 type Uploaded = PreparedModel & { glbKey: string; thumbKey: string; sourceKey: string; previewUrl: string };
-
-async function upload(key: string, body: Blob) {
-  const res = await fetch(`/api/admin/upload?key=${encodeURIComponent(key)}`, {
-    method: "PUT",
-    body,
-    headers: { "content-type": body.type || "application/octet-stream" },
-  });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(data?.error ?? `Error ${res.status}`);
-  }
-}
 
 export function NewModelForm({ prefill = null }: { prefill?: ImportPrefill | null }) {
   const [state, action, saving] = useActionState<AdminFormState, FormData>(createModel, {});
@@ -70,9 +59,9 @@ export function NewModelForm({ prefill = null }: { prefill?: ImportPrefill | nul
       };
       setStatus("Subiendo archivos a R2…");
       await Promise.all([
-        upload(keys.glbKey, prepared.glb),
-        upload(keys.thumbKey, prepared.thumbnail),
-        upload(keys.sourceKey, file),
+        uploadAdminFile(keys.glbKey, prepared.glb),
+        uploadAdminFile(keys.thumbKey, prepared.thumbnail),
+        uploadAdminFile(keys.sourceKey, file),
       ]);
       setUploaded({ ...prepared, ...keys, previewUrl: URL.createObjectURL(prepared.glb) });
       setStatus(

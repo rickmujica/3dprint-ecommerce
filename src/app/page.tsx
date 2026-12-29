@@ -6,7 +6,7 @@ import { ModelViewer } from "@/components/model-viewer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getPublishedModels } from "@/lib/catalog";
-import { availableFilaments } from "@/lib/palette";
+import { availableFilaments, zoneMaterialColors } from "@/lib/palette";
 import { materialsFor } from "@/lib/material-types";
 import { getMaterialTypes, getPalette } from "@/lib/palette-server";
 
@@ -68,7 +68,12 @@ export default async function HomePage() {
           {hero && (
             <div className="relative">
               <div className="relative aspect-square rotate-1 overflow-hidden rounded-3xl border-2 border-foreground bg-card shadow-extrude transition-transform hover:rotate-0 dark:border-extrude/60">
-                <ModelViewer src={hero.glb_url} alt={`Modelo 3D de ${hero.title}`} poster={hero.thumbnail_url} className="size-full" />
+                <ModelViewer
+                  src={hero.glb_url}
+                  alt={`Modelo 3D de ${hero.title}`} poster={hero.thumbnail_url}
+                  materialColors={zoneMaterialColors(palette, hero.color_zones)}
+                  className="size-full"
+                />
               </div>
               <Link
                 href={`/modelos/${hero.slug}`}
@@ -96,7 +101,7 @@ export default async function HomePage() {
             </Link>
           </Button>
         </div>
-        <ModelGrid models={(featured.length ? featured : models).slice(0, 8)} />
+        <ModelGrid models={(featured.length ? featured : models).slice(0, 8)} palette={palette} />
       </section>
 
       <section id="como-funciona" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16">

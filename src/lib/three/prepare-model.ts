@@ -110,7 +110,7 @@ function compact(geo: THREE.BufferGeometry) {
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-async function renderThumbnail(scene: THREE.Scene, px = 800): Promise<Blob> {
+export async function renderThumbnail(scene: THREE.Scene, px = 800): Promise<Blob> {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setSize(px, px, false);
   renderer.setClearColor(0x000000, 0);
